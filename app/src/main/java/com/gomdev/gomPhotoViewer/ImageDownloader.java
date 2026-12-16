@@ -16,6 +16,7 @@ import org.apache.http.HttpResponse;
 import org.apache.http.HttpStatus;
 import org.apache.http.client.HttpClient;
 import org.apache.http.client.methods.HttpGet;
+import org.apache.http.client.params.HttpClientParams;
 
 import java.io.FilterInputStream;
 import java.io.IOException;
@@ -119,6 +120,9 @@ public class ImageDownloader {
 
         // AndroidHttpClient is not allowed to be used from the main thread
         final HttpClient client = AndroidHttpClient.newInstance("Android");
+        // Lorem Picsum 이미지 주소는 fastly.picsum.photos 로 302 리다이렉트되는데
+        // AndroidHttpClient 는 기본으로 리다이렉트를 따라가지 않는다.
+        HttpClientParams.setRedirecting(client.getParams(), true);
         final HttpGet getRequest = new HttpGet(url);
 
         try {

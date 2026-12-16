@@ -92,6 +92,11 @@ public class DetailViewActivity extends AppCompatActivity implements OnClickList
         return mImageDownloader;
     }
 
+    // 목록 페이지를 더 받으면 전체 개수가 바뀐다(Lorem Picsum 은 전체 개수를 미리 주지 않는다).
+    void onImageListUpdated() {
+        mAdapter.setSize(mApplication.getTotalItems());
+    }
+
     @Override
     public void onResume() {
         super.onResume();
@@ -114,11 +119,19 @@ public class DetailViewActivity extends AppCompatActivity implements OnClickList
     }
 
     private class ImagePagerAdapter extends FragmentStatePagerAdapter {
-        private final int mSize;
+        private int mSize;
 
         public ImagePagerAdapter(FragmentManager fm, int size) {
             super(fm);
             mSize = size;
+        }
+
+        void setSize(int size) {
+            if (size == mSize) {
+                return;
+            }
+            mSize = size;
+            notifyDataSetChanged();
         }
 
         @Override

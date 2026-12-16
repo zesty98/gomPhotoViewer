@@ -169,11 +169,7 @@ public class LoadingFragment extends Fragment implements URLExecutionTask.Delega
     public void onSuccess(JSONObject object) {
         Toast.makeText(getActivity(), "Connection success!!!", Toast.LENGTH_SHORT).show();
 
-        int totalItems = object.optInt("total_items");
-        int totalPages = object.optInt("total_pages");
-
-        mApplication.setTotalItems(totalItems);
-        mApplication.setTotalPages(totalPages);
+        PhotoViewerUtils.updateTotalItems(mApplication, object, 1);
         mApplication.setRequestedPage(1);
 
         PhotoViewerUtils.parseJSONObjectToImageInfo(mApplication, object, 1);

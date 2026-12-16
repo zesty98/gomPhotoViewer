@@ -20,7 +20,8 @@ public class PhotoViewerConfig {
     static final String PREF_CONSUMER_KEY = "consumer_key";
 
 
-    static final String HOST = "https://api.500px.com/v1";
+    // 500px API(v1)가 닫혀 Lorem Picsum 을 쓴다.
+    static final String HOST = "https://picsum.photos";
     static final int NUM_OF_ITEMS_IN_PAGE = 50;
 
     static final int MAX_NUM_OF_CONTAINER = 1000;
@@ -56,6 +57,16 @@ public class PhotoViewerConfig {
     }
 
     static final String PAGE = "page";
+
+    static final String LIMIT = "limit";
+
+    // URLExecutionTask 가 Lorem Picsum 목록 응답을 묶어 돌려주는 JSONObject 의 키
+    static final String PHOTOS = "photos";
+    static final String HAS_NEXT = "has_next";
+
+    // Lorem Picsum 에서 받는 이미지 크기. 500px 때와 같게 목록은 280x280, 상세는 긴 변 1600 이다.
+    static final int THUMBNAIL_SIZE = 280;
+    static final int DETAIL_IMAGE_SIZE = 1600;
 
     static final String RPP = "rpp";
 

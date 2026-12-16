@@ -78,7 +78,7 @@ public class MainActivity extends AppCompatActivity implements LoadingFragment.O
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
-        getMenuInflater().inflate(R.menu.menu_image_list, menu);
+        // Lorem Picsum 에는 카테고리 · 피처가 없어 메뉴(menu_image_list)를 띄우지 않는다.
         return super.onCreateOptionsMenu(menu);
     }
 
@@ -151,7 +151,7 @@ public class MainActivity extends AppCompatActivity implements LoadingFragment.O
 
     void updateActionBarTitle() {
         ActionBar actionBar = getSupportActionBar();
-        String title = "500px";//\t" +
+        String title = "Lorem Picsum";//\t" +
 //                mApplication.getImageProperty(PhotoViewerConfig.FEATURES) +
 //                " - " +
 //                mApplication.getImageProperty(PhotoViewerConfig.ONLY);
