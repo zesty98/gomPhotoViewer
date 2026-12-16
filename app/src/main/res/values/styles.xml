@@ -7,7 +7,7 @@
 
     <!--<style name="AppTheme" parent="@android:style/Theme.Holo.Light.DarkActionBar">-->
     <!--</style>-->
-    <style name="AppTheme" parent="@style/Theme.AppCompat">
+    <style name="AppTheme" parent="@style/Theme.AppCompat.NoActionBar">
     </style>
 
     <!--<style name="FullScreen" parent="@android:style/Theme.Holo.Light.DarkActionBar">-->

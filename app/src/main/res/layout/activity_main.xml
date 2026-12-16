@@ -1,24 +1,42 @@
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/fragment_container"
+    android:id="@+id/main_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F333"
-    tools:context="com.gomdev.gomPhotoViewer.MainActivity"
-    tools:ignore="MergeRootFrame">
+    android:background="?attr/colorPrimaryDark"
+    android:orientation="vertical"
+    tools:context="com.gomdev.gomPhotoViewer.MainActivity">
 
-    <!--<fragment-->
-        <!--android:name="com.gomdev.gomPhotoViewer.ImageListFragment"-->
-        <!--android:tag="PhotoListFragment"-->
-        <!--android:layout_width="match_parent"-->
-        <!--android:layout_height="match_parent" />-->
+    <!-- 액션바. 상태바 뒤까지 그리는 기기에서는 MainActivity 가 상태바 높이만큼 내려 준다. -->
+    <androidx.appcompat.widget.Toolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        android:background="?attr/colorPrimary"
+        android:elevation="4dp"
+        android:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar" />
 
-    <ProgressBar
-        android:id="@+id/detail_progressbar"
-        style="?android:attr/progressBarStyleLarge"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center" />
+    <FrameLayout
+        android:id="@+id/fragment_container"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="#F333"
+        tools:ignore="MergeRootFrame">
 
+        <!--<fragment-->
+            <!--android:name="com.gomdev.gomPhotoViewer.ImageListFragment"-->
+            <!--android:tag="PhotoListFragment"-->
+            <!--android:layout_width="match_parent"-->
+            <!--android:layout_height="match_parent" />-->
 
-</FrameLayout>
+        <ProgressBar
+            android:id="@+id/detail_progressbar"
+            style="?android:attr/progressBarStyleLarge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center" />
+
+    </FrameLayout>
+
+</LinearLayout>

@@ -8,6 +8,8 @@ import android.view.MenuItem
 import android.view.View
 import android.widget.ProgressBar
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 
 class MainActivity : AppCompatActivity(), LoadingFragment.OnLoadingListener, CategoryDialog.OnCategoryChangeListener, FeatureDialog.OnFeatureChangeListener {
 
@@ -23,6 +25,20 @@ class MainActivity : AppCompatActivity(), LoadingFragment.OnLoadingListener, Cat
         }
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+
+        // targetSdk 35 이상 앱은 Android 15 부터 시스템 바 뒤까지 그린다(edge-to-edge).
+        // 창 액션바는 이때 사진을 아래로 밀어 주지 않아 레이아웃 안의 Toolbar 를 액션바로 쓰고,
+        // 위(상태바)와 좌우(가로 화면의 내비게이션 바 · 노치)를 그만큼 띄워 메뉴가 가리지 않게 한다.
+        // 아래는 띄우지 않아 사진이 내비게이션 바 뒤로 이어진다.
+        // 시스템 바 뒤로 그리지 않는 기기에서는 모두 0 으로 온다.
+        setSupportActionBar(findViewById(R.id.toolbar))
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main_root)) { v, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            v.setPadding(bars.left, bars.top, bars.right, v.paddingBottom)
+            insets
+        }
 
         if (savedInstanceState == null) {
             val loadingFragment = LoadingFragment()
