@@ -2,8 +2,8 @@ package com.gomdev.gomPhotoViewer;
 
 import android.app.Fragment;
 import android.os.Bundle;
-import android.support.v7.app.ActionBar;
-import android.support.v7.app.AppCompatActivity;
+import androidx.appcompat.app.ActionBar;
+import androidx.appcompat.app.AppCompatActivity;
 import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -89,15 +89,15 @@ public class MainActivity extends AppCompatActivity implements LoadingFragment.O
         // as you specify a parent activity in AndroidManifest.xml.
         int id = item.getItemId();
 
-        switch (id) {
-            case R.id.action_category:
-                CategoryDialog categoryDialog = new CategoryDialog();
-                categoryDialog.show(getFragmentManager(), null);
-                return true;
-            case R.id.action_feature:
-                FeatureDialog featureDialog = new FeatureDialog();
-                featureDialog.show(getFragmentManager(), null);
-                return true;
+        // AGP 8 부터 R.id 는 상수가 아니라 switch 의 case 로 쓸 수 없다.
+        if (id == R.id.action_category) {
+            CategoryDialog categoryDialog = new CategoryDialog();
+            categoryDialog.show(getFragmentManager(), null);
+            return true;
+        } else if (id == R.id.action_feature) {
+            FeatureDialog featureDialog = new FeatureDialog();
+            featureDialog.show(getFragmentManager(), null);
+            return true;
         }
 
         return super.onOptionsItemSelected(item);

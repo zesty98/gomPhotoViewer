@@ -1,27 +1,31 @@
-apply plugin: 'com.android.application'
+plugins {
+    id 'com.android.application'
+}
 
 android {
-    compileSdkVersion 22
-    buildToolsVersion "22.0.1"
+    namespace = 'com.gomdev.gomPhotoViewer'
+    compileSdk = 37
+
+    // ImageDownloader 가 쓰는 AndroidHttpClient(Apache HTTP)는 API 23 에서 SDK 에서 빠졌다.
+    useLibrary 'org.apache.http.legacy'
 
     defaultConfig {
-        applicationId "com.gomdev.gomPhotoViewer"
-        minSdkVersion 16
-        targetSdkVersion 22
-        versionCode 100
-        versionName "1.00"
+        applicationId = "com.gomdev.gomPhotoViewer"
+        minSdk = 21
+        targetSdk = 36
+        versionCode = 100
+        versionName = "1.00"
     }
     buildTypes {
         release {
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            minifyEnabled = false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 }
 
 dependencies {
-    compile fileTree(dir: 'libs', include: ['*.jar'])
-    compile "com.android.support:appcompat-v7:22.2.0"
-//    compile "com.android.support:support-v4:21.0.0"
-//    compile "com.android.support:support-v13:18.0.0"
+    implementation fileTree(dir: 'libs', include: ['*.jar'])
+    // 1.8.0 부터 minSdk 23 이다.
+    implementation 'androidx.appcompat:appcompat:1.7.1'
 }
