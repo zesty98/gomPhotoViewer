@@ -1,7 +1,11 @@
 package com.gomdev.gomPhotoViewer;
 
 import android.app.Application;
+import android.net.http.HttpResponseCache;
+import android.util.Log;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -29,6 +33,14 @@ public class PhotoViewerApplication extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+
+        // Pixabay 는 API 응답을 24시간 캐시하라고 요구한다. 응답의 Cache-Control(max-age=86400)을
+        // 따르는 HTTP 캐시를 켜 두면 URLExecutionTask(HttpURLConnection)가 같은 요청을 캐시에서 읽는다.
+        try {
+            HttpResponseCache.install(new File(getCacheDir(), "http"), 10 * 1024 * 1024);
+        } catch (IOException e) {
+            Log.w(TAG, "onCreate() HttpResponseCache is not installed", e);
+        }
 
         mImageProperties = new ConcurrentHashMap<>();
     }

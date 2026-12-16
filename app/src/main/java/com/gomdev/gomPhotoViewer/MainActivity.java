@@ -78,7 +78,7 @@ public class MainActivity extends AppCompatActivity implements LoadingFragment.O
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
-        // Lorem Picsum 에는 카테고리 · 피처가 없어 메뉴(menu_image_list)를 띄우지 않는다.
+        getMenuInflater().inflate(R.menu.menu_image_list, menu);
         return super.onCreateOptionsMenu(menu);
     }
 
@@ -151,7 +151,8 @@ public class MainActivity extends AppCompatActivity implements LoadingFragment.O
 
     void updateActionBarTitle() {
         ActionBar actionBar = getSupportActionBar();
-        String title = "Lorem Picsum";//\t" +
+        // Pixabay 는 검색 결과를 보여 줄 때 사진 출처를 표시해 달라고 한다.
+        String title = "Pixabay";//\t" +
 //                mApplication.getImageProperty(PhotoViewerConfig.FEATURES) +
 //                " - " +
 //                mApplication.getImageProperty(PhotoViewerConfig.ONLY);

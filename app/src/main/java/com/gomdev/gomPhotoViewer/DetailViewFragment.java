@@ -177,7 +177,6 @@ public class DetailViewFragment extends Fragment implements ImageDownloader.Imag
                 Activity activity = getActivity();
                 if (activity != null) {
                     Toast.makeText(activity, "onSuccess() pageNumber=" + pageNumber, Toast.LENGTH_SHORT).show();
-                    ((DetailViewActivity) activity).onImageListUpdated();
                     synchronized (this) {
                         mIsBlockLoading = false;
                     }

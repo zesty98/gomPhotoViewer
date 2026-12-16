@@ -16,7 +16,6 @@ import org.apache.http.HttpResponse;
 import org.apache.http.HttpStatus;
 import org.apache.http.client.HttpClient;
 import org.apache.http.client.methods.HttpGet;
-import org.apache.http.client.params.HttpClientParams;
 
 import java.io.FilterInputStream;
 import java.io.IOException;
@@ -38,6 +37,12 @@ public class ImageDownloader {
     private static final boolean DEBUG = PhotoViewerConfig.DEBUG;
 
     private static final int CPU_COUNT = Runtime.getRuntime().availableProcessors();
+
+    // Pixabay 이미지 서버는 여러 장을 한꺼번에 받으면 가끔 429(Retry-After: 0)를 돌려준다.
+    // 조금 기다렸다가 다시 받으면 받아진다.
+    private static final int SC_TOO_MANY_REQUESTS = 429;
+    private static final int MAX_RETRY_COUNT = 3;
+    private static final long RETRY_DELAY_MS = 500;
 
     interface ImageDownloadListener {
         void onImageDownloaded(ImageInfo imageInfo, Bitmap bitmap);
@@ -115,14 +120,11 @@ public class ImageDownloader {
         return future;
     }
 
-    private static Bitmap downloadBitmap(String url) {
+    private static Bitmap downloadBitmap(String url, int retryCount) {
         final int IO_BUFFER_SIZE = 4 * 1024;
 
         // AndroidHttpClient is not allowed to be used from the main thread
         final HttpClient client = AndroidHttpClient.newInstance("Android");
-        // Lorem Picsum 이미지 주소는 fastly.picsum.photos 로 302 리다이렉트되는데
-        // AndroidHttpClient 는 기본으로 리다이렉트를 따라가지 않는다.
-        HttpClientParams.setRedirecting(client.getParams(), true);
         final HttpGet getRequest = new HttpGet(url);
 
         try {
@@ -131,6 +133,13 @@ public class ImageDownloader {
             if (statusCode != HttpStatus.SC_OK) {
                 Log.w("ImageDownloader", "Error " + statusCode +
                         " while retrieving bitmap from " + url);
+                if (statusCode == SC_TOO_MANY_REQUESTS && retryCount < MAX_RETRY_COUNT) {
+                    // 받지 않은 응답이 연결을 잡고 있지 않도록 끊고 다시 받는다.
+                    // 기다리는 중에 취소되면(cancel(true)) sleep 이 InterruptedException 을 던져 그만 받는다.
+                    getRequest.abort();
+                    Thread.sleep(RETRY_DELAY_MS * (retryCount + 1));
+                    return downloadBitmap(url, retryCount + 1);
+                }
                 return null;
             }
 
@@ -248,7 +257,7 @@ public class ImageDownloader {
                 return null;
             }
 
-            final Bitmap bitmap = downloadBitmap(mURL);
+            final Bitmap bitmap = downloadBitmap(mURL, 0);
 
             if (mIsDestroyed == true) {
                 return null;

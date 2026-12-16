@@ -10,12 +10,16 @@ import android.util.Log;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import static com.gomdev.gomPhotoViewer.PhotoViewerConfig.DETAIL_IMAGE_SIZE;
-import static com.gomdev.gomPhotoViewer.PhotoViewerConfig.HAS_NEXT;
-import static com.gomdev.gomPhotoViewer.PhotoViewerConfig.LIMIT;
+import static com.gomdev.gomPhotoViewer.PhotoViewerConfig.CATEGORY;
+import static com.gomdev.gomPhotoViewer.PhotoViewerConfig.FEATURES;
+import static com.gomdev.gomPhotoViewer.PhotoViewerConfig.FEATURES_EDITORS_CHOICE;
+import static com.gomdev.gomPhotoViewer.PhotoViewerConfig.FEATURES_POPULAR;
+import static com.gomdev.gomPhotoViewer.PhotoViewerConfig.LARGE_IMAGE_SIZE;
 import static com.gomdev.gomPhotoViewer.PhotoViewerConfig.NUM_OF_ITEMS_IN_PAGE;
+import static com.gomdev.gomPhotoViewer.PhotoViewerConfig.ONLY;
+import static com.gomdev.gomPhotoViewer.PhotoViewerConfig.ORDER;
 import static com.gomdev.gomPhotoViewer.PhotoViewerConfig.PAGE;
-import static com.gomdev.gomPhotoViewer.PhotoViewerConfig.PHOTOS;
+import static com.gomdev.gomPhotoViewer.PhotoViewerConfig.PER_PAGE;
 import static com.gomdev.gomPhotoViewer.PhotoViewerConfig.THUMBNAIL_SIZE;
 
 /**
@@ -55,19 +59,33 @@ public class PhotoViewerUtils {
     }
 
     static String makeURL(PhotoViewerApplication application, int pageNumber) {
-        String urlString = new StringBuilder(PhotoViewerConfig.HOST)
-                .append("/v2/list?")
-                .append(PAGE)
-                .append("=")
-                .append(String.valueOf(pageNumber))
+        String feature = application.getImageProperty(FEATURES);
+
+        StringBuilder query = new StringBuilder("image_type=photo")
                 .append("&")
-                .append(LIMIT)
+                .append(CATEGORY)
+                .append("=")
+                .append(application.getImageProperty(ONLY))
+                .append("&")
+                .append(PER_PAGE)
                 .append("=")
                 .append(NUM_OF_ITEMS_IN_PAGE)
-                .toString();
+                .append("&")
+                .append(PAGE)
+                .append("=")
+                .append(String.valueOf(pageNumber));
 
-        Log.d(TAG, "makeURL() url=" + urlString);
-        return urlString;
+        // 에디터 추천은 정렬이 아니라 따로 거는 조건이라 인기순으로 정렬한다.
+        if (FEATURES_EDITORS_CHOICE.equals(feature)) {
+            query.append("&editors_choice=true&").append(ORDER).append("=").append(FEATURES_POPULAR);
+        } else {
+            query.append("&").append(ORDER).append("=").append(feature);
+        }
+
+        // API 키가 logcat 에 남지 않도록 키를 뺀 부분만 찍는다.
+        Log.d(TAG, "makeURL() " + query);
+
+        return PhotoViewerConfig.HOST + "?key=" + BuildConfig.PIXABAY_API_KEY + "&" + query;
     }
 
     static void parseJSONObjectToImageInfo(PhotoViewerApplication application, JSONObject object, int pageNumber) {
@@ -76,7 +94,7 @@ public class PhotoViewerUtils {
             return;
         }
 
-        JSONArray photos = object.optJSONArray(PHOTOS);
+        JSONArray photos = object.optJSONArray("hits");
 
         for (int i = 0; i < photos.length(); i++) {
             JSONObject photo = photos.optJSONObject(i);
@@ -84,49 +102,20 @@ public class PhotoViewerUtils {
             ImageInfo imageInfo = new ImageInfo();
 
             imageInfo.mID = photo.optInt("id");
-            imageInfo.mName = photo.optString("author");
-            imageInfo.mWidth = photo.optInt("width");
-            imageInfo.mHeight = photo.optInt("height");
+            // 사진 출처를 알 수 있게 작가 이름을 쓴다(상세 화면 제목).
+            imageInfo.mName = photo.optString("user");
+            imageInfo.mWidth = photo.optInt("imageWidth");
+            imageInfo.mHeight = photo.optInt("imageHeight");
 
             imageInfo.mRequestSize[0] = THUMBNAIL_SIZE;
-            imageInfo.mImageUrl[0] = makeImageURL(imageInfo.mID, THUMBNAIL_SIZE, THUMBNAIL_SIZE);
+            imageInfo.mImageUrl[0] = photo.optString("webformatURL").replace("_640", "_" + THUMBNAIL_SIZE);
 
-            // 원본은 5000px 안팎이라 긴 변을 DETAIL_IMAGE_SIZE 로 줄여 받는다(더 작으면 그대로).
-            float scale = Math.min(1f,
-                    (float) DETAIL_IMAGE_SIZE / Math.max(imageInfo.mWidth, imageInfo.mHeight));
-            imageInfo.mRequestSize[1] = DETAIL_IMAGE_SIZE;
-            imageInfo.mImageUrl[1] = makeImageURL(imageInfo.mID,
-                    Math.round(imageInfo.mWidth * scale), Math.round(imageInfo.mHeight * scale));
+            imageInfo.mRequestSize[1] = LARGE_IMAGE_SIZE;
+            imageInfo.mImageUrl[1] = photo.optString("largeImageURL");
 
             imageInfo.mPageNumber = pageNumber;
 
             application.addImageInfo(imageInfo);
         }
-    }
-
-    private static String makeImageURL(int id, int width, int height) {
-        return PhotoViewerConfig.HOST + "/id/" + id + "/" + width + "/" + height;
-    }
-
-    // Lorem Picsum 은 전체 개수를 주지 않는다. 다음 페이지가 있으면 그 페이지만큼 자리를 미리 잡아 두고,
-    // 마지막 페이지를 받으면 실제 개수로 맞춘다. 마지막 다음의 빈 페이지는 개수를 바꾸지 않는다.
-    // 화면(GridView · ViewPager)이 읽는 값이라 메인 스레드에서 부른다.
-    static void updateTotalItems(PhotoViewerApplication application, JSONObject object, int pageNumber) {
-        if (object == null) {
-            return;
-        }
-
-        int numOfPhotos = object.optJSONArray(PHOTOS).length();
-        if (numOfPhotos == 0) {
-            return;
-        }
-
-        int totalItems = (pageNumber - 1) * NUM_OF_ITEMS_IN_PAGE + numOfPhotos;
-        if (object.optBoolean(HAS_NEXT)) {
-            // 페이지가 순서대로 오지 않아도 줄어들지 않게 한다.
-            totalItems = Math.max(application.getTotalItems(), totalItems + NUM_OF_ITEMS_IN_PAGE);
-        }
-
-        application.setTotalItems(totalItems);
     }
 }

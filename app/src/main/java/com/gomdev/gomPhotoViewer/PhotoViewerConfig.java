@@ -11,7 +11,8 @@ public class PhotoViewerConfig {
 
     public static final String DETAIL_VIEW_POSITION = "detail_view_position";
 
-    static final String PREF_NAME = "500px";
+    // 500px 때 저장한 카테고리 · 피처(Pixabay 에 없는 값)를 다시 읽지 않도록 이름을 바꿨다.
+    static final String PREF_NAME = "pixabay";
     static final String PREF_VERSION_NAME = "version_name";
     static final String PREF_FEATURES = "features";
     static final String PREF_IMAGE_SIZE = "image_size";
@@ -20,30 +21,23 @@ public class PhotoViewerConfig {
     static final String PREF_CONSUMER_KEY = "consumer_key";
 
 
-    // 500px API(v1)가 닫혀 Lorem Picsum 을 쓴다.
-    static final String HOST = "https://picsum.photos";
+    // 500px API(v1)가 닫혀 Pixabay 를 쓴다. 키는 local.properties 의 pixabay.apiKey 로 넣는다.
+    static final String HOST = "https://pixabay.com/api/";
     static final int NUM_OF_ITEMS_IN_PAGE = 50;
 
     static final int MAX_NUM_OF_CONTAINER = 1000;
 
     // image properties
     static final String FEATURES = "feature";
+    // Pixabay 의 정렬(order=popular|latest)과 에디터 추천(editors_choice=true). strings.xml 의 feature 와 같은 순서다.
     static final String FEATURES_POPULAR = "popular";
-    static final String FEATURES_EDITORS = "editors";
-    static final String FEATURES_HIGHEST_RATED = "highest_rated";
-    static final String FEATURES_UPCOMING = "upcoming";
-    static final String FEATURES_FRESH_TODAY = "fresh_today";
-    static final String FEATURES_FRESH_YESTERDAY = "fresh_yesterday";
-    static final String FEATURES_FRESH_WEEK = "fresh_week";
+    static final String FEATURES_EDITORS_CHOICE = "editors_choice";
+    static final String FEATURES_LATEST = "latest";
 
     enum Feature {
         POPULAR(0),
-        EDITORS(1),
-        HIGHEST_RATED(2),
-        UPCOMING(3),
-        FRESH_TODAY(4),
-        FRESH_YESTERDAY(5),
-        FRESH_WEEK(6);
+        EDITORS_CHOICE(1),
+        LATEST(2);
 
         private int mIndex = 0;
 
@@ -58,15 +52,11 @@ public class PhotoViewerConfig {
 
     static final String PAGE = "page";
 
-    static final String LIMIT = "limit";
+    static final String PER_PAGE = "per_page";
 
-    // URLExecutionTask 가 Lorem Picsum 목록 응답을 묶어 돌려주는 JSONObject 의 키
-    static final String PHOTOS = "photos";
-    static final String HAS_NEXT = "has_next";
+    static final String CATEGORY = "category";
 
-    // Lorem Picsum 에서 받는 이미지 크기. 500px 때와 같게 목록은 280x280, 상세는 긴 변 1600 이다.
-    static final int THUMBNAIL_SIZE = 280;
-    static final int DETAIL_IMAGE_SIZE = 1600;
+    static final String ORDER = "order";
 
     static final String RPP = "rpp";
 
@@ -93,6 +83,11 @@ public class PhotoViewerConfig {
     static final String IMAGE_SIZE_2048 = "2048";
 
     static final String DEFAULT_IMAGE_SIZE = IMAGE_SIZE_1600;
+
+    // Pixabay 이미지 크기. 목록은 webformatURL 의 _640 을 _340 으로 바꿔 받고,
+    // 상세는 largeImageURL(긴 변 1280)을 받는다.
+    static final int THUMBNAIL_SIZE = 340;
+    static final int LARGE_IMAGE_SIZE = 1280;
 
     static final String ONLY = "only";
 //    static final String ONLY_UNCATEGORIZED = "Uncategorized";
@@ -124,35 +119,28 @@ public class PhotoViewerConfig {
 //    static final String ONLY_URBAN_EXPLORATION = "Urban%20Exploration";
 //    static final String ONLY_WEDDING = "Wedding";
 
+    // Pixabay 카테고리. strings.xml 의 category 와 같은 순서다.
     enum Category {
-        UNCATEGORIZED(0),
-        ABSTRACT(1),
-        ANIMALS(2),
-        BLACK_AND_WHITE(3),
-        CELEBRITIES(4),
-        CITY_AND_ARCHTECTURE(5),
-        COMMERCIAL(6),
-        CONCERT(7),
-        FAMILY(8),
-        FASHION(9),
-        FILM(10),
-        FINE_ART(11),
-        FOOD(12),
-        JOURNALISM(13),
-        LANDSCAPES(14),
-        MACRO(15),
-        NATURE(16),
-        NUDE(17),
-        PEOPLE(18),
-        PERFORMAING_ART(19),
-        SPORT(20),
-        STILL_LIFE(21),
-        STREET(22),
-        TRANSPORTATION(23),
-        TRAVEL(24),
-        UNDERWATER(25),
-        URBAN_EXPLORATION(26),
-        WEDDING(27);
+        BACKGROUNDS(0),
+        FASHION(1),
+        NATURE(2),
+        SCIENCE(3),
+        EDUCATION(4),
+        FEELINGS(5),
+        HEALTH(6),
+        PEOPLE(7),
+        RELIGION(8),
+        PLACES(9),
+        ANIMALS(10),
+        INDUSTRY(11),
+        COMPUTER(12),
+        FOOD(13),
+        SPORTS(14),
+        TRANSPORTATION(15),
+        TRAVEL(16),
+        BUILDINGS(17),
+        BUSINESS(18),
+        MUSIC(19);
 
         private int mIndex = 0;
 

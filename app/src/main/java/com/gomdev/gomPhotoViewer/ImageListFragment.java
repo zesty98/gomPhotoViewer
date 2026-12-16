@@ -170,8 +170,6 @@ public class ImageListFragment extends Fragment implements ImageDownloader.Image
         super.onResume();
 
         if (mGridView != null) {
-            // 상세 화면에서 목록 페이지를 더 받았으면 전체 개수가 늘어 있다.
-            mAdapter.notifyDataSetChanged();
             mGridView.invalidateViews();
         }
     }
@@ -320,9 +318,6 @@ public class ImageListFragment extends Fragment implements ImageDownloader.Image
                 Activity activity = getActivity();
                 if (activity != null) {
                     Toast.makeText(activity, "onSuccess() pageNumber=" + pageNumber, Toast.LENGTH_SHORT).show();
-
-                    // 페이지를 받으면 전체 개수가 바뀐다(Lorem Picsum 은 전체 개수를 미리 주지 않는다).
-                    mAdapter.notifyDataSetChanged();
 
                     if (pageNumber == mCurrentLoadingPage) {
                         synchronized (this) {

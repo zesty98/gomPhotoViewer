@@ -19,7 +19,7 @@ import org.json.JSONObject;
 import static com.gomdev.gomPhotoViewer.PhotoViewerConfig.CONSUMER_KEY;
 import static com.gomdev.gomPhotoViewer.PhotoViewerConfig.DEFAULT_IMAGE_SIZE;
 import static com.gomdev.gomPhotoViewer.PhotoViewerConfig.FEATURES;
-import static com.gomdev.gomPhotoViewer.PhotoViewerConfig.FEATURES_EDITORS;
+import static com.gomdev.gomPhotoViewer.PhotoViewerConfig.FEATURES_EDITORS_CHOICE;
 import static com.gomdev.gomPhotoViewer.PhotoViewerConfig.IMAGE_SIZES;
 import static com.gomdev.gomPhotoViewer.PhotoViewerConfig.NUM_OF_ITEMS_IN_PAGE;
 import static com.gomdev.gomPhotoViewer.PhotoViewerConfig.ONLY;
@@ -72,6 +72,13 @@ public class LoadingFragment extends Fragment implements URLExecutionTask.Delega
         String consumerKey = getString(R.string.px_consumer_key);
         mApplication.setConsumerKey(consumerKey);
 
+        // 키가 없으면 Pixabay 가 400 을 돌려준다. 원인을 바로 알 수 있게 알리고 요청하지 않는다.
+        if (BuildConfig.PIXABAY_API_KEY.isEmpty()) {
+            Toast.makeText(activity, "local.properties 에 pixabay.apiKey 를 넣고 다시 빌드하세요",
+                    Toast.LENGTH_LONG).show();
+            return view;
+        }
+
         String urlString = PhotoViewerUtils.makeURL(mApplication, 1);
 
         new URLExecutionTask(this).execute(urlString);
@@ -86,7 +93,7 @@ public class LoadingFragment extends Fragment implements URLExecutionTask.Delega
         Activity activity = getActivity();
 
         String[] categories = getResources().getStringArray(R.array.category);
-        String category = categories[PhotoViewerConfig.Category.URBAN_EXPLORATION.getIndex()];
+        String category = categories[PhotoViewerConfig.Category.NATURE.getIndex()];
 
         PackageInfo pinfo = null;
         String versionName = null;
@@ -105,7 +112,7 @@ public class LoadingFragment extends Fragment implements URLExecutionTask.Delega
         String features = pref.getString(PhotoViewerConfig.PREF_FEATURES, null);
         String versionNameInPref = pref.getString(PhotoViewerConfig.PREF_VERSION_NAME, null);
         if (features == null || versionNameInPref == null || (versionNameInPref.compareTo(versionName) != 0)) {
-            mApplication.putImageProperty(FEATURES, FEATURES_EDITORS);
+            mApplication.putImageProperty(FEATURES, FEATURES_EDITORS_CHOICE);
             mApplication.putImageProperty(RPP, String.valueOf(NUM_OF_ITEMS_IN_PAGE));
             mApplication.putImageProperty(IMAGE_SIZES, DEFAULT_IMAGE_SIZE);
             mApplication.putImageProperty(ONLY, category);
@@ -113,7 +120,7 @@ public class LoadingFragment extends Fragment implements URLExecutionTask.Delega
 
             SharedPreferences.Editor editor = pref.edit();
             editor.putString(PhotoViewerConfig.PREF_VERSION_NAME, versionName);
-            editor.putString(PhotoViewerConfig.PREF_FEATURES, FEATURES_EDITORS);
+            editor.putString(PhotoViewerConfig.PREF_FEATURES, FEATURES_EDITORS_CHOICE);
             editor.putString(PhotoViewerConfig.PREF_RPP, String.valueOf(NUM_OF_ITEMS_IN_PAGE));
             editor.putString(PhotoViewerConfig.PREF_IMAGE_SIZE, DEFAULT_IMAGE_SIZE);
             editor.putString(PhotoViewerConfig.PREF_ONLY, category);
@@ -169,7 +176,12 @@ public class LoadingFragment extends Fragment implements URLExecutionTask.Delega
     public void onSuccess(JSONObject object) {
         Toast.makeText(getActivity(), "Connection success!!!", Toast.LENGTH_SHORT).show();
 
-        PhotoViewerUtils.updateTotalItems(mApplication, object, 1);
+        // Pixabay 는 검색 결과 중 앞의 totalHits 개(최대 500)까지만 준다.
+        int totalItems = object.optInt("totalHits");
+        int totalPages = (totalItems + NUM_OF_ITEMS_IN_PAGE - 1) / NUM_OF_ITEMS_IN_PAGE;
+
+        mApplication.setTotalItems(totalItems);
+        mApplication.setTotalPages(totalPages);
         mApplication.setRequestedPage(1);
 
         PhotoViewerUtils.parseJSONObjectToImageInfo(mApplication, object, 1);

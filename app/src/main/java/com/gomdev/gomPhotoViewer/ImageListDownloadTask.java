@@ -30,11 +30,4 @@ public class ImageListDownloadTask extends URLExecutionTask {
 
         return object;
     }
-
-    @Override
-    protected void onPostExecute(JSONObject object) {
-        PhotoViewerUtils.updateTotalItems(mApplication, object, mPageNumber);
-
-        super.onPostExecute(object);
-    }
 }

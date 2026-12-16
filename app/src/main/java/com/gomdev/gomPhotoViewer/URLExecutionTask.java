@@ -3,7 +3,6 @@ package com.gomdev.gomPhotoViewer;
 import android.os.AsyncTask;
 import android.util.Log;
 
-import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -53,7 +52,7 @@ public class URLExecutionTask extends AsyncTask<Object, Void, JSONObject> {
             int statusCode = connection.getResponseCode();
             if (statusCode == HttpURLConnection.HTTP_OK) {
                 InputStream in = new BufferedInputStream(connection.getInputStream());
-                obj = convertInputStreamToJSONObject(in, connection.getHeaderField("Link"));
+                obj = convertInputStreamToJSONObject(in);
             } else {
                 Log.e(TAG, "doInBackground() statusCode=" + statusCode + " msg=" + connection.getResponseMessage());
                 return null;
@@ -77,9 +76,7 @@ public class URLExecutionTask extends AsyncTask<Object, Void, JSONObject> {
         return obj;
     }
 
-    // Lorem Picsum 목록은 사진 배열만 주고, 다음 페이지가 있는지는 Link 헤더(rel="next")로 알려 준다.
-    // 둘을 묶어 {"photos": [...], "has_next": true|false} 로 돌려준다.
-    private JSONObject convertInputStreamToJSONObject(InputStream inputStream, String link) throws IOException {
+    private JSONObject convertInputStreamToJSONObject(InputStream inputStream) throws IOException {
         BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(inputStream));
         String line = "";
         String result = "";
@@ -92,15 +89,14 @@ public class URLExecutionTask extends AsyncTask<Object, Void, JSONObject> {
             inputStream.close();
         }
 
+        JSONObject object = null;
         try {
-            JSONObject object = new JSONObject();
-            object.put(PhotoViewerConfig.PHOTOS, new JSONArray(result));
-            object.put(PhotoViewerConfig.HAS_NEXT, link != null && link.contains("rel=\"next\""));
-            return object;
+            object = new JSONObject(result);
         } catch (JSONException e) {
             e.printStackTrace();
-            return null;
         }
+
+        return object;
     }
 
     @Override

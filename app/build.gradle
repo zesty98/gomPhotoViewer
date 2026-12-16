@@ -2,6 +2,13 @@ plugins {
     id 'com.android.application'
 }
 
+// Pixabay API 키는 git 에 올리지 않는 local.properties 의 pixabay.apiKey 에서 읽는다.
+def localProperties = new Properties()
+def localPropertiesFile = rootProject.file('local.properties')
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.withInputStream { localProperties.load(it) }
+}
+
 android {
     namespace = 'com.gomdev.gomPhotoViewer'
     compileSdk = 36
@@ -9,12 +16,19 @@ android {
     // ImageDownloader 가 쓰는 AndroidHttpClient(Apache HTTP)는 API 23 에서 SDK 에서 빠졌다.
     useLibrary 'org.apache.http.legacy'
 
+    buildFeatures {
+        buildConfig = true
+    }
+
     defaultConfig {
         applicationId = "com.gomdev.gomPhotoViewer"
         minSdk = 21
         targetSdk = 36
         versionCode = 100
         versionName = "1.00"
+
+        buildConfigField 'String', 'PIXABAY_API_KEY',
+                "\"${localProperties.getProperty('pixabay.apiKey', '').trim()}\""
     }
     buildTypes {
         release {
