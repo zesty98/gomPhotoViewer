@@ -1,44 +1,42 @@
-package com.gomdev.gomPhotoViewer;
+package com.gomdev.gomPhotoViewer
 
-import android.content.Context;
-import androidx.viewpager.widget.ViewPager;
-import android.util.AttributeSet;
-import android.view.View;
+import android.content.Context
+import android.util.AttributeSet
+import android.view.View
+import androidx.viewpager.widget.ViewPager
 
 /**
  * Created by gomdev on 15. 5. 28..
  */
-public class CustomViewPager extends ViewPager {
-    private static final String CLASS = "CustomImageView";
-    private static final String TAG = PhotoViewerConfig.TAG + "_" + CLASS;
-    private static final boolean DEBUG = PhotoViewerConfig.DEBUG;
+class CustomViewPager : ViewPager {
 
-    private PhotoViewerApplication mApplication = null;
-    private Context mContext = null;
+    private val mApplication: PhotoViewerApplication? = null
+    private var mContext: Context? = null
 
 //    private boolean mIsScrollEnabled = true;
 
-    public CustomViewPager(Context context) {
-        super(context);
-
-        init(context);
+    constructor(context: Context) : super(context) {
+        init(context)
     }
 
-    public CustomViewPager(Context context, AttributeSet attrs) {
-        super(context, attrs);
-
-        init(context);
+    constructor(context: Context, attrs: AttributeSet?) : super(context, attrs) {
+        init(context)
     }
 
-    private void init(Context context) {
-        mContext = context;
+    private fun init(context: Context) {
+        mContext = context
     }
 
-    @Override
-    protected boolean canScroll(View v, boolean checkV, int dx, int x, int y) {
-        if (v instanceof CustomImageView) {
-            return ((CustomImageView) v).canScroll(-dx);
+    override fun canScroll(v: View, checkV: Boolean, dx: Int, x: Int, y: Int): Boolean {
+        if (v is CustomImageView) {
+            return v.canScroll(-dx)
         }
-        return super.canScroll(v, checkV, dx, x, y);
+        return super.canScroll(v, checkV, dx, x, y)
+    }
+
+    companion object {
+        private const val CLASS = "CustomImageView"
+        private const val TAG = PhotoViewerConfig.TAG + "_" + CLASS
+        private const val DEBUG = PhotoViewerConfig.DEBUG
     }
 }

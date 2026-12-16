@@ -1,355 +1,305 @@
-package com.gomdev.gomPhotoViewer;
+package com.gomdev.gomPhotoViewer
 
-import android.app.Activity;
-import android.app.ActivityOptions;
-import android.app.Fragment;
-import android.content.Context;
-import android.content.Intent;
-import android.content.res.Configuration;
-import android.content.res.Resources;
-import android.graphics.Bitmap;
-import android.graphics.drawable.BitmapDrawable;
-import android.os.Build;
-import android.os.Bundle;
-import android.util.Log;
-import android.view.LayoutInflater;
-import android.view.MotionEvent;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.AdapterView;
-import android.widget.AdapterView.OnItemClickListener;
-import android.widget.BaseAdapter;
-import android.widget.FrameLayout;
-import android.widget.GridView;
-import android.widget.ImageView;
-import android.widget.Toast;
+import android.app.Activity
+import android.app.ActivityOptions
+import android.app.Fragment
+import android.content.Context
+import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.drawable.BitmapDrawable
+import android.os.Build
+import android.os.Bundle
+import android.util.Log
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.AdapterView
+import android.widget.BaseAdapter
+import android.widget.FrameLayout
+import android.widget.GridView
+import android.widget.ImageView
+import android.widget.Toast
+import com.gomdev.gles.GLESUtils
+import org.json.JSONObject
+import java.lang.ref.WeakReference
+import java.util.LinkedList
 
-import com.gomdev.gles.GLESUtils;
+class ImageListFragment : Fragment(), ImageDownloader.ImageDownloadListener {
 
-import org.json.JSONObject;
+    private lateinit var mApplication: PhotoViewerApplication
 
-import java.lang.ref.WeakReference;
-import java.util.LinkedList;
+    private var mImageCache: ImageCache? = null
+    private lateinit var mImageDownloader: ImageDownloader
+    private lateinit var mAdapter: PhotoGridAdapter
+    private var mGridView: GridView? = null
 
-public class ImageListFragment extends Fragment implements ImageDownloader.ImageDownloadListener {
-    private static final String CLASS = "ImageListFragment";
-    private static final String TAG = PhotoViewerConfig.TAG + "_" + CLASS;
-    private static final boolean DEBUG = PhotoViewerConfig.DEBUG;
+    private var mNumOfColumns = 3
+    private var mSpacing = 0
+    private var mWidth = 0
 
-    private static final int SPACING = 1;   // dp
+    @Volatile
+    private var mIsBlockLoading = false
 
-    private PhotoViewerApplication mApplication = null;
+    private var mCurrentLoadingPage = 0
 
-    private ImageCache mImageCache = null;
-    private ImageDownloader mImageDownloader = null;
-    private PhotoGridAdapter mAdapter = null;
-    private GridView mGridView = null;
+    private val mTasks = LinkedList<WeakReference<ImageListDownloadTask>>()
 
-    private int mNumOfColumns = 3;
-    private int mSpacing = 0;
-    private int mWidth = 0;
-
-    private volatile boolean mIsBlockLoading = false;
-
-    private int mCurrentLoadingPage = 0;
-
-    private LinkedList<WeakReference<ImageListDownloadTask>> mTasks = new LinkedList<>();
-
-    void cancelAll() {
-        for (WeakReference<ImageListDownloadTask> taskRef : mTasks) {
-            ImageListDownloadTask task = taskRef.get();
-            if (task != null) {
-                task.cancel(true);
-            }
+    fun cancelAll() {
+        for (taskRef in mTasks) {
+            val task = taskRef.get()
+            task?.cancel(true)
         }
 
-        mCurrentLoadingPage = 0;
-        mIsBlockLoading = false;
+        mCurrentLoadingPage = 0
+        mIsBlockLoading = false
     }
 
-    @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container,
-                             Bundle savedInstanceState) {
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?,
+                              savedInstanceState: Bundle?): View {
         if (DEBUG) {
-            Log.d(TAG, "onCreateView()");
+            Log.d(TAG, "onCreateView()")
         }
 
-        mApplication = (PhotoViewerApplication) getActivity().getApplication();
-        mImageCache = ImageCache.getInstance(getFragmentManager(), PhotoViewerConfig.CACHE_SIZE_IN_KB);
-        mApplication.setImageCache(mImageCache);
-        mImageDownloader = new ImageDownloader(getActivity());
+        mApplication = activity.application as PhotoViewerApplication
+        mImageCache = ImageCache.getInstance(fragmentManager, PhotoViewerConfig.CACHE_SIZE_IN_KB)
+        mApplication.imageCache = mImageCache
+        mImageDownloader = ImageDownloader(activity)
 
-        mImageDownloader.setApplication(mApplication);
+        mImageDownloader.setApplication(mApplication)
 
-        View rootView = inflater.inflate(R.layout.fragment_photolist, container,
-                false);
+        val rootView = inflater.inflate(R.layout.fragment_photolist, container,
+                false)
 
-        final Activity activity = getActivity();
+        val activity = activity
 
-        mSpacing = GLESUtils.getPixelFromDpi(activity, SPACING);
-        mWidth = activity.getResources().getDisplayMetrics().widthPixels;
+        mSpacing = GLESUtils.getPixelFromDpi(activity, SPACING.toFloat())
+        mWidth = activity.resources.displayMetrics.widthPixels
 
-        mAdapter = new PhotoGridAdapter(activity);
+        mAdapter = PhotoGridAdapter(activity)
 
-        mGridView = (GridView) rootView.findViewById(R.id.gridview);
-        mGridView.setAdapter(mAdapter);
-        mGridView.setOnTouchListener(new View.OnTouchListener() {
-            @Override
-            public boolean onTouch(View view, MotionEvent motionEvent) {
-                if (mIsBlockLoading == true) {
-                    return true;
-                }
+        val gridView = rootView.findViewById<GridView>(R.id.gridview)
+        mGridView = gridView
+        gridView.adapter = mAdapter
+        gridView.setOnTouchListener { _, _ -> mIsBlockLoading }
 
-                return false;
-            }
-        });
+        val res = activity.resources
+        var columnWidth = res.getDimensionPixelSize(R.dimen.gridview_column_width)
+        val numOfColumns = mWidth / (columnWidth + mSpacing)
+        mNumOfColumns = numOfColumns
 
-        Resources res = activity.getResources();
-        int columnWidth = res.getDimensionPixelSize(R.dimen.gridview_column_width);
-        int numOfColumns = mWidth / (columnWidth + mSpacing);
-        mNumOfColumns = numOfColumns;
+        columnWidth = (mWidth - mSpacing * (mNumOfColumns + 1)) / mNumOfColumns
 
-        columnWidth = (mWidth - mSpacing * (mNumOfColumns + 1)) / mNumOfColumns;
+        gridView.columnWidth = columnWidth
+        gridView.smoothScrollToPositionFromTop(0, 0, 0)
+        mAdapter.setItemHeight(columnWidth)
 
-        mGridView.setColumnWidth(columnWidth);
-        mGridView.smoothScrollToPositionFromTop(0, 0, 0);
-        mAdapter.setItemHeight(columnWidth);
+        gridView.onItemClickListener = mOnItemClickListener
 
-        mGridView.setOnItemClickListener(mOnItemClickListener);
-
-        return rootView;
+        return rootView
     }
 
-    @Override
-    public void onDestroyView() {
+    override fun onDestroyView() {
         if (DEBUG) {
-            Log.d(TAG, "onDestroyView()");
+            Log.d(TAG, "onDestroyView()")
         }
 
-        mImageDownloader.destroy();
+        mImageDownloader.destroy()
 
-        super.onDestroyView();
+        super.onDestroyView()
     }
 
-    @Override
-    public void onDestroy() {
+    override fun onDestroy() {
         if (DEBUG) {
-            Log.d(TAG, "onDestroy()");
+            Log.d(TAG, "onDestroy()")
         }
 
-        super.onDestroy();
+        super.onDestroy()
     }
 
-    @Override
-    public void onConfigurationChanged(Configuration newConfig) {
+    override fun onConfigurationChanged(newConfig: Configuration) {
         if (DEBUG) {
-            Log.d(TAG, "onConfigurationChanged()");
+            Log.d(TAG, "onConfigurationChanged()")
         }
 
-        super.onConfigurationChanged(newConfig);
+        super.onConfigurationChanged(newConfig)
 
-        Resources res = getActivity().getResources();
-        int columnWidth = res.getDimensionPixelSize(R.dimen.gridview_column_width);
-        int numOfColumns = mWidth / (columnWidth + mSpacing);
-        mNumOfColumns = numOfColumns;
+        val res = activity.resources
+        var columnWidth = res.getDimensionPixelSize(R.dimen.gridview_column_width)
+        val numOfColumns = mWidth / (columnWidth + mSpacing)
+        mNumOfColumns = numOfColumns
 
-        columnWidth = (mWidth - mSpacing * (mNumOfColumns + 1)) / mNumOfColumns;
+        columnWidth = (mWidth - mSpacing * (mNumOfColumns + 1)) / mNumOfColumns
 
-        mGridView.setColumnWidth(columnWidth);
-        mAdapter.setItemHeight(columnWidth);
+        mGridView?.columnWidth = columnWidth
+        mAdapter.setItemHeight(columnWidth)
 
-        mAdapter.notifyDataSetChanged();
+        mAdapter.notifyDataSetChanged()
     }
 
-    @Override
-    public void onResume() {
+    override fun onResume() {
         if (DEBUG) {
-            Log.d(TAG, "onResume()");
+            Log.d(TAG, "onResume()")
         }
 
-        super.onResume();
+        super.onResume()
 
-        if (mGridView != null) {
-            mGridView.invalidateViews();
-        }
+        mGridView?.invalidateViews()
     }
 
-    @Override
-    public void onPause() {
+    override fun onPause() {
         if (DEBUG) {
-            Log.d(TAG, "onPause()");
+            Log.d(TAG, "onPause()")
         }
 
-        cancelAll();
-        mImageDownloader.cancelAll();
+        cancelAll()
+        mImageDownloader.cancelAll()
 
-        super.onPause();
+        super.onPause()
     }
 
-    @Override
-    public void onImageDownloaded(ImageInfo imageInfo, Bitmap bitmap) {
-        if (mImageCache != null && imageInfo != null) {
-            String key = String.valueOf(imageInfo.mID);
-            mImageCache.addBitmapToCache(key, new BitmapDrawable(getActivity().getResources(), bitmap));
-        }
+    override fun onImageDownloaded(imageInfo: ImageInfo, bitmap: Bitmap) {
+        val key = imageInfo.mID.toString()
+        mImageCache?.addBitmapToCache(key, BitmapDrawable(activity.resources, bitmap))
     }
 
-    public class PhotoGridAdapter extends BaseAdapter {
-        static final String CLASS = "PhotoGridAdapter";
-        static final String TAG = PhotoViewerConfig.TAG + "_" + CLASS;
-        static final boolean DEBUG = PhotoViewerConfig.DEBUG;
+    inner class PhotoGridAdapter(context: Context) : BaseAdapter() {
 
-        private final LayoutInflater mInflater;
+        private val mInflater: LayoutInflater = LayoutInflater.from(context)
 
-        private final int mActionBarHeight;
-        private int mItemHeight = 0;
-        private FrameLayout.LayoutParams mImageViewLayoutParams;
+        private val mActionBarHeight: Int = GLESUtils.getTitleBarHeight(context as Activity)
+        private var mItemHeight = 0
+        private var mImageViewLayoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
 
-        public PhotoGridAdapter(Context context) {
-            mInflater = LayoutInflater.from(context);
-
-            mActionBarHeight = GLESUtils.getTitleBarHeight((Activity) context);
-
-            mImageViewLayoutParams = new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        override fun getCount(): Int {
+            return mApplication.totalItems
         }
 
-        @Override
-        public int getCount() {
-            return mApplication.getTotalItems();
+        override fun getItem(position: Int): Any? {
+            return mApplication.getImageInfo(position)
         }
 
-        @Override
-        public Object getItem(int position) {
-            Object object = mApplication.getImageInfo(position);
-
-            return object;
+        override fun getItemId(position: Int): Long {
+            return position.toLong()
         }
 
-        @Override
-        public long getItemId(int position) {
-            return position;
+        override fun getViewTypeCount(): Int {
+            return 1
         }
 
-        @Override
-        public int getViewTypeCount() {
-            return 1;
-        }
-
-        @Override
-        public boolean hasStableIds() {
-            return true;
+        override fun hasStableIds(): Boolean {
+            return true
         }
 
         // create a new ImageView for each item referenced by the Adapter
-        public View getView(int position, View convertView, ViewGroup parent) {
-            FrameLayout layout;
-
-            if (convertView == null) {
-                layout = (FrameLayout) mInflater.inflate(
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
+            val layout: FrameLayout = if (convertView == null) {
+                mInflater.inflate(
                         R.layout.grid_item_image,
-                        parent, false);
+                        parent, false) as FrameLayout
             } else {
-                layout = (FrameLayout) convertView;
+                convertView as FrameLayout
             }
 
-            ImageView imageView = (ImageView) layout
-                    .findViewById(R.id.image);
+            val imageView = layout.findViewById<ImageView>(R.id.image)
 
-            imageView.setLayoutParams(mImageViewLayoutParams);
+            imageView.layoutParams = mImageViewLayoutParams
 
-            ImageInfo imageInfo = mApplication.getImageInfo(position);
+            val imageInfo = mApplication.getImageInfo(position)
 
             if (imageInfo != null) {
-                int pageNumber = imageInfo.mPageNumber;
+                val pageNumber = imageInfo.mPageNumber
 
-                if (mApplication.getRequestedPage() < (pageNumber + 1)) {
-                    loadNextPage(pageNumber + 1);
+                if (mApplication.requestedPage < pageNumber + 1) {
+                    loadNextPage(pageNumber + 1)
                 }
 
-                String key = String.valueOf(imageInfo.mID);
-                BitmapDrawable bitmapDrawable = mImageCache.getBitmapFromMemCache(key);
+                val key = imageInfo.mID.toString()
+                val bitmapDrawable = mImageCache?.getBitmapFromMemCache(key)
                 if (bitmapDrawable != null) {
-                    imageView.setImageBitmap(bitmapDrawable.getBitmap());
+                    imageView.setImageBitmap(bitmapDrawable.bitmap)
                 } else {
-                    mImageDownloader.download(imageInfo, imageView, ImageListFragment.this);
+                    mImageDownloader.download(imageInfo, imageView, this@ImageListFragment)
                 }
             }
 
 //            int lastVisiblePosition = mGridView.getLastVisiblePosition();
-            int nextRowPosition = position + mNumOfColumns;
-            if (nextRowPosition < mApplication.getTotalItems()) {
-                ImageInfo nextRowImageInfo = mApplication.getImageInfo(nextRowPosition);
+            val nextRowPosition = position + mNumOfColumns
+            if (nextRowPosition < mApplication.totalItems) {
+                val nextRowImageInfo = mApplication.getImageInfo(nextRowPosition)
                 if (nextRowImageInfo == null) {
-                    mCurrentLoadingPage = (nextRowPosition / PhotoViewerConfig.NUM_OF_ITEMS_IN_PAGE) + 1;
+                    mCurrentLoadingPage = nextRowPosition / PhotoViewerConfig.NUM_OF_ITEMS_IN_PAGE + 1
 
-                    synchronized (this) {
-                        mIsBlockLoading = true;
-                        ((MainActivity) getActivity()).showProgressBar();
+                    synchronized(this) {
+                        mIsBlockLoading = true
+                        (activity as MainActivity).showProgressBar()
                     }
-                    mGridView.smoothScrollBy(0, 0);
+                    mGridView?.smoothScrollBy(0, 0)
 
                 }
             }
 
-            return layout;
+            return layout
         }
 
-        public void setItemHeight(int height) {
+        fun setItemHeight(height: Int) {
             if (height == mItemHeight) {
-                return;
+                return
             }
-            mItemHeight = height;
+            mItemHeight = height
             mImageViewLayoutParams =
-                    new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, mItemHeight);
-            notifyDataSetChanged();
+                    FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, mItemHeight)
+            notifyDataSetChanged()
         }
     }
 
-    private void loadNextPage(final int pageNumber) {
-        String urlString = PhotoViewerUtils.makeURL(mApplication, pageNumber);
+    private fun loadNextPage(pageNumber: Int) {
+        val urlString = PhotoViewerUtils.makeURL(mApplication, pageNumber)
 
-        mApplication.setRequestedPage(pageNumber);
+        mApplication.requestedPage = pageNumber
 
-        ImageListDownloadTask task = new ImageListDownloadTask(new URLExecutionTask.Delegate() {
+        val task = ImageListDownloadTask(object : URLExecutionTask.Delegate {
 
-            @Override
-            public void onSuccess(JSONObject object) {
-                Activity activity = getActivity();
+            override fun onSuccess(obj: JSONObject) {
+                val activity = this@ImageListFragment.activity
                 if (activity != null) {
-                    Toast.makeText(activity, "onSuccess() pageNumber=" + pageNumber, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(activity, "onSuccess() pageNumber=$pageNumber", Toast.LENGTH_SHORT).show()
 
                     if (pageNumber == mCurrentLoadingPage) {
-                        synchronized (this) {
-                            mIsBlockLoading = false;
-                            ((MainActivity) getActivity()).hideProgressBar();
+                        synchronized(this) {
+                            mIsBlockLoading = false
+                            (activity as MainActivity).hideProgressBar()
                         }
                     }
                 }
             }
 
-            @Override
-            public void onFail() {
-                Toast.makeText(getActivity(), "onFail() pageNumber=" + pageNumber, Toast.LENGTH_SHORT).show();
+            override fun onFail() {
+                Toast.makeText(activity, "onFail() pageNumber=$pageNumber", Toast.LENGTH_SHORT).show()
             }
-        }, mApplication, pageNumber);
-        task.execute(urlString);
+        }, mApplication, pageNumber)
+        task.execute(urlString)
 
-        mTasks.add(new WeakReference<>(task));
+        mTasks.add(WeakReference(task))
     }
 
-    private OnItemClickListener mOnItemClickListener = new OnItemClickListener() {
-        public void onItemClick(AdapterView<?> parent, View v,
-                                int position, long id) {
-            Intent intent = new Intent(getActivity(), DetailViewActivity.class);
-            intent.putExtra(PhotoViewerConfig.DETAIL_VIEW_POSITION, position);
-            if (Build.VERSION.SDK_INT > Build.VERSION_CODES.JELLY_BEAN) {
-                ActivityOptions options =
-                        ActivityOptions.makeScaleUpAnimation(v, 0, 0, v.getWidth(), v.getHeight());
-                startActivity(intent, options.toBundle());
-            } else {
-                startActivity(intent);
-            }
+    private val mOnItemClickListener = AdapterView.OnItemClickListener { _, v, position, _ ->
+        val intent = Intent(activity, DetailViewActivity::class.java)
+        intent.putExtra(PhotoViewerConfig.DETAIL_VIEW_POSITION, position)
+        if (Build.VERSION.SDK_INT > Build.VERSION_CODES.JELLY_BEAN) {
+            val options = ActivityOptions.makeScaleUpAnimation(v, 0, 0, v.width, v.height)
+            startActivity(intent, options.toBundle())
+        } else {
+            startActivity(intent)
         }
-    };
+    }
+
+    companion object {
+        private const val CLASS = "ImageListFragment"
+        private const val TAG = PhotoViewerConfig.TAG + "_" + CLASS
+        private const val DEBUG = PhotoViewerConfig.DEBUG
+
+        private const val SPACING = 1   // dp
+    }
 }

@@ -1,270 +1,229 @@
-package com.gomdev.gomPhotoViewer;
+package com.gomdev.gomPhotoViewer
 
-import android.app.Activity;
-import android.content.Context;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import android.graphics.Color;
-import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.Drawable;
-import android.net.http.AndroidHttpClient;
-import android.util.Log;
-import android.widget.ImageView;
-
-import org.apache.http.HttpEntity;
-import org.apache.http.HttpResponse;
-import org.apache.http.HttpStatus;
-import org.apache.http.client.HttpClient;
-import org.apache.http.client.methods.HttpGet;
-
-import java.io.FilterInputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.lang.ref.WeakReference;
-import java.util.ArrayList;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ThreadPoolExecutor;
+import android.app.Activity
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.net.http.AndroidHttpClient
+import android.util.Log
+import android.widget.ImageView
+import org.apache.http.HttpStatus
+import org.apache.http.client.HttpClient
+import org.apache.http.client.methods.HttpGet
+import java.io.FilterInputStream
+import java.io.IOException
+import java.io.InputStream
+import java.lang.ref.WeakReference
+import java.util.concurrent.Executors
+import java.util.concurrent.ThreadPoolExecutor
 
 /**
  * Created by gomdev on 15. 5. 19..
  */
-public class ImageDownloader_backup {
-    private static final String CLASS = "ImageDownloader";
-    private static final String TAG = PhotoViewerConfig.TAG + "_" + CLASS;
-    private static final boolean DEBUG = PhotoViewerConfig.DEBUG;
-
-    private static final int CPU_COUNT = Runtime.getRuntime().availableProcessors();
+class ImageDownloader_backup(private val mContext: Context, imageDownloadListener: ImageDownloadListener?) {
 
     interface ImageDownloadListener {
-        void onImageDownloaded(ImageInfo imageInfo, Bitmap bitmap);
+        fun onImageDownloaded(imageInfo: ImageInfo, bitmap: Bitmap)
     }
 
-    private static ColorDrawable sDummyDrawable = new ColorDrawable(Color.BLACK);
+    private val mListeners = ArrayList<WeakReference<ImageDownloadListener>>()
 
-    private final Context mContext;
-    private ArrayList<WeakReference<ImageDownloadListener>> mListeners = new ArrayList<>();
+    private var mApplication: PhotoViewerApplication? = null
+    private val mExecutor: ThreadPoolExecutor = Executors.newFixedThreadPool(CPU_COUNT * 2) as ThreadPoolExecutor
 
-    private PhotoViewerApplication mApplication = null;
-    private ThreadPoolExecutor mExecutor = null;
-
-    ImageDownloader_backup(Context context, ImageDownloadListener imageDownloadListener) {
-        mContext = context;
+    init {
         if (imageDownloadListener != null) {
-            mListeners.add(new WeakReference<>(imageDownloadListener));
-        }
-
-        mExecutor = (ThreadPoolExecutor) Executors.newFixedThreadPool(CPU_COUNT * 2);
-    }
-
-    void cancelAll() {
-        Log.d(TAG, "cancleAll() >>> purge()");
-        mExecutor.purge();
-        mListeners.clear();
-    }
-
-    void setApplication(PhotoViewerApplication application) {
-        mApplication = application;
-    }
-
-    void addDelegate(ImageDownloadListener imageDownloadListener) {
-        if (imageDownloadListener != null) {
-            mListeners.add(new WeakReference<ImageDownloadListener>(imageDownloadListener));
+            mListeners.add(WeakReference(imageDownloadListener))
         }
     }
 
-    void download(ImageInfo imageInfo, ImageView imageView) {
-        Log.d(TAG, "download() imageInfo=" + imageInfo);
+    fun cancelAll() {
+        Log.d(TAG, "cancleAll() >>> purge()")
+        mExecutor.purge()
+        mListeners.clear()
+    }
+
+    fun setApplication(application: PhotoViewerApplication) {
+        mApplication = application
+    }
+
+    fun addDelegate(imageDownloadListener: ImageDownloadListener?) {
+        if (imageDownloadListener != null) {
+            mListeners.add(WeakReference(imageDownloadListener))
+        }
+    }
+
+    fun download(imageInfo: ImageInfo?, imageView: ImageView) {
+        Log.d(TAG, "download() imageInfo=$imageInfo")
         // State sanity: url is guaranteed to never be null in DownloadedDrawable and cache keys.
         if (imageInfo == null) {
-            imageView.setImageDrawable(sDummyDrawable);
-            return;
+            imageView.setImageDrawable(sDummyDrawable)
+            return
         }
 
-        String url = null;
-
-        if (imageInfo.mIsDetailView == true) {
-            url = imageInfo.mImageUrl[1];
+        val url = if (imageInfo.mIsDetailView) {
+            imageInfo.mImageUrl[1]
         } else {
-            url = imageInfo.mImageUrl[0];
+            imageInfo.mImageUrl[0]
         }
 
         if (cancelPotentialDownload(url, imageView)) {
-            ImageDownloadTask task = new ImageDownloadTask(imageView, imageInfo);
-            DownloadedDrawable downloadedDrawable = new DownloadedDrawable(task);
-            imageView.setImageDrawable(downloadedDrawable);
-            mExecutor.execute(task);
+            val task = ImageDownloadTask(imageView, imageInfo)
+            val downloadedDrawable = DownloadedDrawable(task)
+            imageView.setImageDrawable(downloadedDrawable)
+            mExecutor.execute(task)
         }
     }
 
-    private static Bitmap downloadBitmap(String url) {
-        final int IO_BUFFER_SIZE = 4 * 1024;
-
-        // AndroidHttpClient is not allowed to be used from the main thread
-        final HttpClient client = AndroidHttpClient.newInstance("Android");
-        final HttpGet getRequest = new HttpGet(url);
-
-        try {
-            HttpResponse response = client.execute(getRequest);
-            final int statusCode = response.getStatusLine().getStatusCode();
-            if (statusCode != HttpStatus.SC_OK) {
-                Log.w("ImageDownloader", "Error " + statusCode +
-                        " while retrieving bitmap from " + url);
-                return null;
-            }
-
-            final HttpEntity entity = response.getEntity();
-            if (entity != null) {
-                InputStream inputStream = null;
-                try {
-                    inputStream = entity.getContent();
-                    // return BitmapFactory.decodeStream(inputStream);
-                    // Bug on slow connections, fixed in future release.
-                    Bitmap bitmap = null;
-                    synchronized (ImageDownloader_backup.class) {
-                        bitmap = BitmapFactory.decodeStream(new FlushedInputStream(inputStream));
-                    }
-                    return bitmap;
-                } finally {
-                    if (inputStream != null) {
-                        inputStream.close();
-                    }
-                    entity.consumeContent();
-                }
-            }
-        } catch (IOException e) {
-            getRequest.abort();
-            Log.w(TAG, "I/O error while retrieving bitmap from " + url, e);
-        } catch (IllegalStateException e) {
-            getRequest.abort();
-            Log.w(TAG, "Incorrect URL: " + url);
-        } catch (Exception e) {
-            getRequest.abort();
-            Log.w(TAG, "Error while retrieving bitmap from " + url, e);
-        } finally {
-            if ((client instanceof AndroidHttpClient)) {
-                ((AndroidHttpClient) client).close();
-            }
-        }
-        return null;
-    }
-
-    private boolean cancelPotentialDownload(String url, ImageView imageView) {
-        ImageDownloadTask bitmapDownloaderTask = getImageDownloadTask(imageView);
+    private fun cancelPotentialDownload(url: String?, imageView: ImageView): Boolean {
+        val bitmapDownloaderTask = getImageDownloadTask(imageView)
 
         if (bitmapDownloaderTask != null) {
-            String bitmapUrl = bitmapDownloaderTask.mURL;
-            if ((bitmapUrl == null) || (!bitmapUrl.equals(url))) {
-                mExecutor.remove(bitmapDownloaderTask);
+            val bitmapUrl = bitmapDownloaderTask.mURL
+            if (bitmapUrl == null || bitmapUrl != url) {
+                mExecutor.remove(bitmapDownloaderTask)
             } else {
                 // The same URL is already being downloaded.
-                return false;
+                return false
             }
         }
-        return true;
+        return true
     }
 
-    private static ImageDownloadTask getImageDownloadTask(ImageView imageView) {
-        if (imageView != null) {
-            Drawable drawable = imageView.getDrawable();
-            if (drawable instanceof DownloadedDrawable) {
-                DownloadedDrawable downloadedDrawable = (DownloadedDrawable) drawable;
-                return downloadedDrawable.getBitmapDownloaderTask();
-            }
-        }
-        return null;
-    }
+    class FlushedInputStream(inputStream: InputStream?) : FilterInputStream(inputStream) {
 
-    static class FlushedInputStream extends FilterInputStream {
-        public FlushedInputStream(InputStream inputStream) {
-            super(inputStream);
-        }
-
-        @Override
-        public long skip(long n) throws IOException {
-            long totalBytesSkipped = 0L;
+        @Throws(IOException::class)
+        override fun skip(n: Long): Long {
+            var totalBytesSkipped = 0L
             while (totalBytesSkipped < n) {
-                long bytesSkipped = in.skip(n - totalBytesSkipped);
+                var bytesSkipped = `in`.skip(n - totalBytesSkipped)
                 if (bytesSkipped == 0L) {
-                    int b = read();
+                    val b = read()
                     if (b < 0) {
-                        break;  // we reached EOF
+                        break  // we reached EOF
                     } else {
-                        bytesSkipped = 1; // we read one byte
+                        bytesSkipped = 1 // we read one byte
                     }
                 }
-                totalBytesSkipped += bytesSkipped;
+                totalBytesSkipped += bytesSkipped
             }
-            return totalBytesSkipped;
+            return totalBytesSkipped
         }
     }
 
-    class ImageDownloadTask implements Runnable {
+    inner class ImageDownloadTask(imageView: ImageView, private val mImageInfo: ImageInfo) : Runnable {
 
-        private final WeakReference<ImageView> mImageViewReference;
-        private final ImageInfo mImageInfo;
-        private String mURL;
-
-        ImageDownloadTask(ImageView imageView, ImageInfo imageInfo) {
-            mImageViewReference = new WeakReference<>(imageView);
-            mImageInfo = imageInfo;
-
-            if (mImageInfo.mIsDetailView == true) {
-                mURL = mImageInfo.mImageUrl[1];
-            } else {
-                mURL = mImageInfo.mImageUrl[0];
-            }
+        private val mImageViewReference = WeakReference(imageView)
+        val mURL: String? = if (mImageInfo.mIsDetailView) {
+            mImageInfo.mImageUrl[1]
+        } else {
+            mImageInfo.mImageUrl[0]
         }
 
-        @Override
-        public void run() {
-            final Bitmap bitmap = downloadBitmap(mURL);
+        override fun run() {
+            val bitmap = downloadBitmap(mURL)
 
-            if (bitmap != null && mListeners.size() != 0) {
-                synchronized (ImageDownloader_backup.class) {
-                    ((Activity) mContext).runOnUiThread(new Runnable() {
-                        @Override
-                        public void run() {
-                            int size = mListeners.size();
-                            for (int i = 0; i < size; i++) {
-                                ImageDownloadListener imageDownloadListener = mListeners.get(i).get();
-                                if (imageDownloadListener != null) {
-                                    imageDownloadListener.onImageDownloaded(mImageInfo, bitmap);
-                                }
-                            }
+            if (bitmap != null && mListeners.size != 0) {
+                synchronized(ImageDownloader_backup::class.java) {
+                    (mContext as Activity).runOnUiThread {
+                        val size = mListeners.size
+                        for (i in 0 until size) {
+                            val imageDownloadListener = mListeners[i].get()
+                            imageDownloadListener?.onImageDownloaded(mImageInfo, bitmap)
                         }
-                    });
+                    }
                 }
             }
 
-            if (mImageViewReference != null && bitmap != null) {
-                final ImageView imageView = mImageViewReference.get();
-                ImageDownloadTask imageDownloadTask = getImageDownloadTask(imageView);
+            if (bitmap != null) {
+                val imageView = mImageViewReference.get()
+                val imageDownloadTask = getImageDownloadTask(imageView)
                 // Change bitmap only if this process is still associated with it
                 // Or if we don't use any bitmap to task association (NO_DOWNLOADED_DRAWABLE mode)
-                if (this == imageDownloadTask) {
-                    ((Activity) mContext).runOnUiThread(new Runnable() {
-                        @Override
-                        public void run() {
-                            imageView.setImageBitmap(bitmap);
-                        }
-                    });
+                if (imageView != null && this === imageDownloadTask) {
+                    (mContext as Activity).runOnUiThread { imageView.setImageBitmap(bitmap) }
 
                 }
             }
         }
     }
 
-    static class DownloadedDrawable extends ColorDrawable {
-        private final WeakReference<ImageDownloadTask> mImageDownloadTaskRef;
+    class DownloadedDrawable(imageDownloadTask: ImageDownloadTask) : ColorDrawable(Color.BLACK) {
+        private val mImageDownloadTaskRef = WeakReference(imageDownloadTask)
 
-        public DownloadedDrawable(ImageDownloadTask imageDownloadTask) {
-            super(Color.BLACK);
-            mImageDownloadTaskRef =
-                    new WeakReference<>(imageDownloadTask);
+        fun getBitmapDownloaderTask(): ImageDownloadTask? {
+            return mImageDownloadTaskRef.get()
+        }
+    }
+
+    companion object {
+        private const val CLASS = "ImageDownloader"
+        private const val TAG = PhotoViewerConfig.TAG + "_" + CLASS
+        private const val DEBUG = PhotoViewerConfig.DEBUG
+
+        private val CPU_COUNT = Runtime.getRuntime().availableProcessors()
+
+        private val sDummyDrawable = ColorDrawable(Color.BLACK)
+
+        private fun downloadBitmap(url: String?): Bitmap? {
+            val IO_BUFFER_SIZE = 4 * 1024
+
+            // AndroidHttpClient is not allowed to be used from the main thread
+            val client: HttpClient = AndroidHttpClient.newInstance("Android")
+            val getRequest = HttpGet(url)
+
+            try {
+                val response = client.execute(getRequest)
+                val statusCode = response.statusLine.statusCode
+                if (statusCode != HttpStatus.SC_OK) {
+                    Log.w("ImageDownloader", "Error " + statusCode +
+                            " while retrieving bitmap from " + url)
+                    return null
+                }
+
+                val entity = response.entity
+                if (entity != null) {
+                    var inputStream: InputStream? = null
+                    try {
+                        inputStream = entity.content
+                        // return BitmapFactory.decodeStream(inputStream);
+                        // Bug on slow connections, fixed in future release.
+                        val bitmap = synchronized(ImageDownloader_backup::class.java) {
+                            BitmapFactory.decodeStream(FlushedInputStream(inputStream))
+                        }
+                        return bitmap
+                    } finally {
+                        inputStream?.close()
+                        entity.consumeContent()
+                    }
+                }
+            } catch (e: IOException) {
+                getRequest.abort()
+                Log.w(TAG, "I/O error while retrieving bitmap from $url", e)
+            } catch (e: IllegalStateException) {
+                getRequest.abort()
+                Log.w(TAG, "Incorrect URL: $url")
+            } catch (e: Exception) {
+                getRequest.abort()
+                Log.w(TAG, "Error while retrieving bitmap from $url", e)
+            } finally {
+                if (client is AndroidHttpClient) {
+                    client.close()
+                }
+            }
+            return null
         }
 
-        public ImageDownloadTask getBitmapDownloaderTask() {
-            return mImageDownloadTaskRef.get();
+        private fun getImageDownloadTask(imageView: ImageView?): ImageDownloadTask? {
+            if (imageView != null) {
+                val drawable = imageView.drawable
+                if (drawable is DownloadedDrawable) {
+                    return drawable.getBitmapDownloaderTask()
+                }
+            }
+            return null
         }
     }
 }

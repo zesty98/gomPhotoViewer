@@ -1,88 +1,82 @@
-package com.gomdev.gomPhotoViewer;
+package com.gomdev.gomPhotoViewer
 
-import android.app.Activity;
-import android.app.AlertDialog;
-import android.app.Dialog;
-import android.app.DialogFragment;
-import android.content.DialogInterface;
-import android.content.SharedPreferences;
-import android.os.Bundle;
+import android.app.Activity
+import android.app.AlertDialog
+import android.app.Dialog
+import android.app.DialogFragment
+import android.os.Bundle
 
 /**
  * Created by gomdev on 15. 5. 21..
  */
-public class CategoryDialog extends DialogFragment {
-    private static final String CLASS = "CategoryDialog";
-    private static final String TAG = PhotoViewerConfig.TAG + "_" + CLASS;
-    private static final boolean DEBUG = PhotoViewerConfig.DEBUG;
+class CategoryDialog : DialogFragment() {
 
     interface OnCategoryChangeListener {
-        public void onCategoryChanged();
+        fun onCategoryChanged()
     }
 
-    private MainActivity mActivity = null;
-    private OnCategoryChangeListener mListener = null;
-    private int mSelectedIndex = -1;
-    private PhotoViewerApplication mApplication = null;
+    private var mActivity: MainActivity? = null
+    private var mListener: OnCategoryChangeListener? = null
+    private var mSelectedIndex = -1
+    private lateinit var mApplication: PhotoViewerApplication
 
-    @Override
-    public Dialog onCreateDialog(Bundle savedInstanceState) {
-        mApplication = (PhotoViewerApplication) getActivity().getApplication();
+    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+        mApplication = activity.application as PhotoViewerApplication
 
-        final String[] categories = getActivity().getResources().getStringArray(R.array.category);
+        val categories = activity.resources.getStringArray(R.array.category)
 
-        String prevCategory = mApplication.getImageProperty(PhotoViewerConfig.ONLY);
-        for (int i = 0; i < categories.length; i++) {
-            if (prevCategory.compareTo(categories[i]) == 0) {
-                mSelectedIndex = i;
-                break;
+        val prevCategory = mApplication.getImageProperty(PhotoViewerConfig.ONLY)
+        for (i in categories.indices) {
+            if (prevCategory == categories[i]) {
+                mSelectedIndex = i
+                break
             }
         }
 
-        AlertDialog.Builder builder = new AlertDialog.Builder(getActivity());
+        val builder = AlertDialog.Builder(activity)
 
         builder.setTitle("Category")
-                .setSingleChoiceItems(R.array.category, mSelectedIndex, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialogInterface, int i) {
-                        mSelectedIndex = i;
+            .setSingleChoiceItems(R.array.category, mSelectedIndex) { _, i ->
+                mSelectedIndex = i
 
-                        String category = categories[mSelectedIndex];
+                val category = categories[mSelectedIndex]
 
-                        if (category.compareTo(mApplication.getImageProperty(PhotoViewerConfig.ONLY)) == 0) {
-                            return;
-                        }
+                if (category == mApplication.getImageProperty(PhotoViewerConfig.ONLY)) {
+                    return@setSingleChoiceItems
+                }
 
-                        mApplication.clearImageInfo();
+                mApplication.clearImageInfo()
 
-                        mApplication.putImageProperty(PhotoViewerConfig.ONLY, category);
+                mApplication.putImageProperty(PhotoViewerConfig.ONLY, category)
 
-                        SharedPreferences pref = getActivity().getSharedPreferences(PhotoViewerConfig.PREF_NAME, 0);
-                        SharedPreferences.Editor editor = pref.edit();
+                val pref = activity.getSharedPreferences(PhotoViewerConfig.PREF_NAME, 0)
+                val editor = pref.edit()
 
-                        editor.putString(PhotoViewerConfig.PREF_ONLY, category);
-                        editor.commit();
+                editor.putString(PhotoViewerConfig.PREF_ONLY, category)
+                editor.commit()
 
-                        if (mListener != null) {
-                            mListener.onCategoryChanged();
-                        }
+                mListener?.onCategoryChanged()
 
-                        dismiss();
-                    }
-                });
-        return builder.create();
+                dismiss()
+            }
+        return builder.create()
     }
 
-    @Override
-    public void onAttach(Activity activity) {
-        super.onAttach(activity);
+    override fun onAttach(activity: Activity) {
+        super.onAttach(activity)
 
-        mActivity = (MainActivity) activity;
+        mActivity = activity as MainActivity
 
         try {
-            mListener = (OnCategoryChangeListener) activity;
-        } catch (ClassCastException e) {
-            throw new ClassCastException(activity.toString() + " must implement OnCategoryChangeListener");
+            mListener = activity as OnCategoryChangeListener
+        } catch (e: ClassCastException) {
+            throw ClassCastException("$activity must implement OnCategoryChangeListener")
         }
+    }
+
+    companion object {
+        private const val CLASS = "CategoryDialog"
+        private const val TAG = PhotoViewerConfig.TAG + "_" + CLASS
+        private const val DEBUG = PhotoViewerConfig.DEBUG
     }
 }

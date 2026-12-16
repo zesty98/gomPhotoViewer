@@ -1,95 +1,85 @@
-package com.gomdev.gomPhotoViewer;
+package com.gomdev.gomPhotoViewer
 
 /**
  * Created by gomdev on 15. 5. 18..
  */
-public class PhotoViewerConfig {
-    static final boolean DEBUG = true;
-    static final String TAG = "gomdev";
+object PhotoViewerConfig {
+    const val DEBUG = true
+    const val TAG = "gomdev"
 
-    static final int CACHE_SIZE_IN_KB = 1024 * 15;
+    const val CACHE_SIZE_IN_KB = 1024 * 15
 
-    public static final String DETAIL_VIEW_POSITION = "detail_view_position";
+    const val DETAIL_VIEW_POSITION = "detail_view_position"
 
     // 500px 때 저장한 카테고리 · 피처(Pixabay 에 없는 값)를 다시 읽지 않도록 이름을 바꿨다.
-    static final String PREF_NAME = "pixabay";
-    static final String PREF_VERSION_NAME = "version_name";
-    static final String PREF_FEATURES = "features";
-    static final String PREF_IMAGE_SIZE = "image_size";
-    static final String PREF_RPP = "rpp";
-    static final String PREF_ONLY = "only";
-    static final String PREF_CONSUMER_KEY = "consumer_key";
+    const val PREF_NAME = "pixabay"
+    const val PREF_VERSION_NAME = "version_name"
+    const val PREF_FEATURES = "features"
+    const val PREF_IMAGE_SIZE = "image_size"
+    const val PREF_RPP = "rpp"
+    const val PREF_ONLY = "only"
+    const val PREF_CONSUMER_KEY = "consumer_key"
 
 
     // 500px API(v1)가 닫혀 Pixabay 를 쓴다. 키는 local.properties 의 pixabay.apiKey 로 넣는다.
-    static final String HOST = "https://pixabay.com/api/";
-    static final int NUM_OF_ITEMS_IN_PAGE = 50;
+    const val HOST = "https://pixabay.com/api/"
+    const val NUM_OF_ITEMS_IN_PAGE = 50
 
-    static final int MAX_NUM_OF_CONTAINER = 1000;
+    const val MAX_NUM_OF_CONTAINER = 1000
 
     // image properties
-    static final String FEATURES = "feature";
+    const val FEATURES = "feature"
     // Pixabay 의 정렬(order=popular|latest)과 에디터 추천(editors_choice=true). strings.xml 의 feature 와 같은 순서다.
-    static final String FEATURES_POPULAR = "popular";
-    static final String FEATURES_EDITORS_CHOICE = "editors_choice";
-    static final String FEATURES_LATEST = "latest";
+    const val FEATURES_POPULAR = "popular"
+    const val FEATURES_EDITORS_CHOICE = "editors_choice"
+    const val FEATURES_LATEST = "latest"
 
-    enum Feature {
+    enum class Feature(val index: Int) {
         POPULAR(0),
         EDITORS_CHOICE(1),
-        LATEST(2);
-
-        private int mIndex = 0;
-
-        Feature(int index) {
-            mIndex = index;
-        }
-
-        int getIndex() {
-            return mIndex;
-        }
+        LATEST(2)
     }
 
-    static final String PAGE = "page";
+    const val PAGE = "page"
 
-    static final String PER_PAGE = "per_page";
+    const val PER_PAGE = "per_page"
 
-    static final String CATEGORY = "category";
+    const val CATEGORY = "category"
 
-    static final String ORDER = "order";
+    const val ORDER = "order"
 
-    static final String RPP = "rpp";
+    const val RPP = "rpp"
 
-    static final String IMAGE_SIZES = "image_size[]";
+    const val IMAGE_SIZES = "image_size[]"
 
 
     // CROP
-    static final String IMAGE_SIZE_1 = "1";
-    static final String IMAGE_SIZE_2 = "2";
-    static final String IMAGE_SIZE_3 = "3";
-    static final String IMAGE_SIZE_100 = "100";
-    static final String IMAGE_SIZE_200 = "200";
-    static final String IMAGE_SIZE_440 = "440";
-    static final String IMAGE_SIZE_600 = "600";
+    const val IMAGE_SIZE_1 = "1"
+    const val IMAGE_SIZE_2 = "2"
+    const val IMAGE_SIZE_3 = "3"
+    const val IMAGE_SIZE_100 = "100"
+    const val IMAGE_SIZE_200 = "200"
+    const val IMAGE_SIZE_440 = "440"
+    const val IMAGE_SIZE_600 = "600"
 
     // UNCROP
-    static final String IMAGE_SIZE_4 = "4";
-    static final String IMAGE_SIZE_5 = "5";
-    static final String IMAGE_SIZE_20 = "20";
-    static final String IMAGE_SIZE_21 = "21";
-    static final String IMAGE_SIZE_30 = "30";
-    static final String IMAGE_SIZE_1080 = "1080";
-    static final String IMAGE_SIZE_1600 = "1600";
-    static final String IMAGE_SIZE_2048 = "2048";
+    const val IMAGE_SIZE_4 = "4"
+    const val IMAGE_SIZE_5 = "5"
+    const val IMAGE_SIZE_20 = "20"
+    const val IMAGE_SIZE_21 = "21"
+    const val IMAGE_SIZE_30 = "30"
+    const val IMAGE_SIZE_1080 = "1080"
+    const val IMAGE_SIZE_1600 = "1600"
+    const val IMAGE_SIZE_2048 = "2048"
 
-    static final String DEFAULT_IMAGE_SIZE = IMAGE_SIZE_1600;
+    const val DEFAULT_IMAGE_SIZE = IMAGE_SIZE_1600
 
     // Pixabay 이미지 크기. 목록은 webformatURL 의 _640 을 _340 으로 바꿔 받고,
     // 상세는 largeImageURL(긴 변 1280)을 받는다.
-    static final int THUMBNAIL_SIZE = 340;
-    static final int LARGE_IMAGE_SIZE = 1280;
+    const val THUMBNAIL_SIZE = 340
+    const val LARGE_IMAGE_SIZE = 1280
 
-    static final String ONLY = "only";
+    const val ONLY = "only"
 //    static final String ONLY_UNCATEGORIZED = "Uncategorized";
 //    static final String ONLY_ABSTRACT = "Abstract";
 //    static final String ONLY_ANIMALS = "Animals";
@@ -120,7 +110,7 @@ public class PhotoViewerConfig {
 //    static final String ONLY_WEDDING = "Wedding";
 
     // Pixabay 카테고리. strings.xml 의 category 와 같은 순서다.
-    enum Category {
+    enum class Category(val index: Int) {
         BACKGROUNDS(0),
         FASHION(1),
         NATURE(2),
@@ -140,20 +130,8 @@ public class PhotoViewerConfig {
         TRAVEL(16),
         BUILDINGS(17),
         BUSINESS(18),
-        MUSIC(19);
-
-        private int mIndex = 0;
-
-        Category(int index) {
-            mIndex = index;
-        }
-
-        int getIndex() {
-            return mIndex;
-        }
+        MUSIC(19)
     }
 
-    ;
-
-    static final String CONSUMER_KEY = "consumer_key";
+    const val CONSUMER_KEY = "consumer_key"
 }

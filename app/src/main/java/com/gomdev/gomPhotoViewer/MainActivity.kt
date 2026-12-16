@@ -1,162 +1,156 @@
-package com.gomdev.gomPhotoViewer;
+package com.gomdev.gomPhotoViewer
 
-import android.app.Fragment;
-import android.os.Bundle;
-import androidx.appcompat.app.ActionBar;
-import androidx.appcompat.app.AppCompatActivity;
-import android.util.Log;
-import android.view.Menu;
-import android.view.MenuItem;
-import android.view.View;
-import android.widget.ProgressBar;
+import android.app.Fragment
+import android.os.Bundle
+import android.util.Log
+import android.view.Menu
+import android.view.MenuItem
+import android.view.View
+import android.widget.ProgressBar
+import androidx.appcompat.app.AppCompatActivity
 
-public class MainActivity extends AppCompatActivity implements LoadingFragment.OnLoadingListener, CategoryDialog.OnCategoryChangeListener, FeatureDialog.OnFeatureChangeListener {
-    private static final String CLASS = "MainActivity";
-    private static final String TAG = PhotoViewerConfig.TAG + "_" + CLASS;
-    private static final boolean DEBUG = PhotoViewerConfig.DEBUG;
+class MainActivity : AppCompatActivity(), LoadingFragment.OnLoadingListener, CategoryDialog.OnCategoryChangeListener, FeatureDialog.OnFeatureChangeListener {
 
-    private PhotoViewerApplication mApplication = null;
-    private ProgressBar mProgressBar = null;
+    private var mApplication: PhotoViewerApplication? = null
+    private lateinit var mProgressBar: ProgressBar
 
-    private Fragment mLoadingFragment = null;
-    private Fragment mListFragment = null;
+    private var mLoadingFragment: Fragment? = null
+    private var mListFragment: Fragment? = null
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
+    override fun onCreate(savedInstanceState: Bundle?) {
         if (DEBUG) {
-            Log.d(TAG, "onCreate()");
+            Log.d(TAG, "onCreate()")
         }
-        super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
 
         if (savedInstanceState == null) {
-            mLoadingFragment = new LoadingFragment();
-            mListFragment = new ImageListFragment();
+            val loadingFragment = LoadingFragment()
+            mLoadingFragment = loadingFragment
+            mListFragment = ImageListFragment()
 
-            getFragmentManager().beginTransaction()
-                    .add(R.id.fragment_container, mLoadingFragment)
-                    .commit();
+            fragmentManager.beginTransaction()
+                .add(R.id.fragment_container, loadingFragment)
+                .commit()
         }
 
-        mApplication = (PhotoViewerApplication) getApplication();
+        mApplication = application as PhotoViewerApplication
 
-        mProgressBar = (ProgressBar) findViewById(R.id.detail_progressbar);
-        mProgressBar.bringToFront();
-        showProgressBar();
+        mProgressBar = findViewById(R.id.detail_progressbar)
+        mProgressBar.bringToFront()
+        showProgressBar()
     }
 
-    void showProgressBar() {
-        mProgressBar.setVisibility(View.VISIBLE);
-        mProgressBar.bringToFront();
+    fun showProgressBar() {
+        mProgressBar.visibility = View.VISIBLE
+        mProgressBar.bringToFront()
     }
 
-    void hideProgressBar() {
-        mProgressBar.setVisibility(View.INVISIBLE);
+    fun hideProgressBar() {
+        mProgressBar.visibility = View.INVISIBLE
     }
 
-    @Override
-    protected void onResume() {
+    override fun onResume() {
         if (DEBUG) {
-            Log.d(TAG, "onResume()");
+            Log.d(TAG, "onResume()")
         }
 
-        super.onResume();
+        super.onResume()
 
-        PhotoViewerUtils.registerReceiver(this);
+        PhotoViewerUtils.registerReceiver(this)
     }
 
-    @Override
-    protected void onPause() {
+    override fun onPause() {
         if (DEBUG) {
-            Log.d(TAG, "onPause()");
+            Log.d(TAG, "onPause()")
         }
 
-        PhotoViewerUtils.unregisterReceiver(this);
+        PhotoViewerUtils.unregisterReceiver(this)
 
-        super.onPause();
+        super.onPause()
     }
 
-    @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        getMenuInflater().inflate(R.menu.menu_image_list, menu);
-        return super.onCreateOptionsMenu(menu);
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        menuInflater.inflate(R.menu.menu_image_list, menu)
+        return super.onCreateOptionsMenu(menu)
     }
 
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
         // Handle action bar item clicks here. The action bar will
         // automatically handle clicks on the Home/Up button, so long
         // as you specify a parent activity in AndroidManifest.xml.
-        int id = item.getItemId();
-
-        // AGP 8 부터 R.id 는 상수가 아니라 switch 의 case 로 쓸 수 없다.
-        if (id == R.id.action_category) {
-            CategoryDialog categoryDialog = new CategoryDialog();
-            categoryDialog.show(getFragmentManager(), null);
-            return true;
-        } else if (id == R.id.action_feature) {
-            FeatureDialog featureDialog = new FeatureDialog();
-            featureDialog.show(getFragmentManager(), null);
-            return true;
+        when (item.itemId) {
+            R.id.action_category -> {
+                val categoryDialog = CategoryDialog()
+                categoryDialog.show(fragmentManager, null)
+                return true
+            }
+            R.id.action_feature -> {
+                val featureDialog = FeatureDialog()
+                featureDialog.show(fragmentManager, null)
+                return true
+            }
         }
 
-        return super.onOptionsItemSelected(item);
+        return super.onOptionsItemSelected(item)
     }
 
-    @Override
-    public void onLoadingSuccess() {
+    override fun onLoadingSuccess() {
         if (DEBUG) {
-            Log.d(TAG, "onLoadingSuccess()");
+            Log.d(TAG, "onLoadingSuccess()")
         }
 
-        hideProgressBar();
+        hideProgressBar()
 
-        getFragmentManager().beginTransaction()
-                .replace(R.id.fragment_container, mListFragment)
-                .commit();
+        fragmentManager.beginTransaction()
+            .replace(R.id.fragment_container, mListFragment!!)
+            .commit()
     }
 
-    @Override
-    public void onLoadingFail() {
+    override fun onLoadingFail() {
         if (DEBUG) {
-            Log.d(TAG, "onLoadingFail()");
+            Log.d(TAG, "onLoadingFail()")
         }
     }
 
-    @Override
-    public void onCategoryChanged() {
+    override fun onCategoryChanged() {
         if (DEBUG) {
-            Log.d(TAG, "onCategoryChanged()");
+            Log.d(TAG, "onCategoryChanged()")
         }
 
-        getFragmentManager().beginTransaction()
-                .replace(R.id.fragment_container, mLoadingFragment)
-                .commit();
+        fragmentManager.beginTransaction()
+            .replace(R.id.fragment_container, mLoadingFragment!!)
+            .commit()
 
-        updateActionBarTitle();
+        updateActionBarTitle()
     }
 
-    @Override
-    public void onFeatureChanged() {
+    override fun onFeatureChanged() {
         if (DEBUG) {
-            Log.d(TAG, "onFeatureChanged()");
+            Log.d(TAG, "onFeatureChanged()")
         }
 
-        getFragmentManager().beginTransaction()
-                .replace(R.id.fragment_container, mLoadingFragment)
-                .commit();
+        fragmentManager.beginTransaction()
+            .replace(R.id.fragment_container, mLoadingFragment!!)
+            .commit()
 
-        updateActionBarTitle();
+        updateActionBarTitle()
     }
 
-    void updateActionBarTitle() {
-        ActionBar actionBar = getSupportActionBar();
+    fun updateActionBarTitle() {
+        val actionBar = supportActionBar
         // Pixabay 는 검색 결과를 보여 줄 때 사진 출처를 표시해 달라고 한다.
-        String title = "Pixabay";//\t" +
+        val title = "Pixabay"//\t" +
 //                mApplication.getImageProperty(PhotoViewerConfig.FEATURES) +
 //                " - " +
 //                mApplication.getImageProperty(PhotoViewerConfig.ONLY);
 
-        actionBar.setTitle(title);
+        actionBar?.title = title
+    }
+
+    companion object {
+        private const val CLASS = "MainActivity"
+        private const val TAG = PhotoViewerConfig.TAG + "_" + CLASS
+        private const val DEBUG = PhotoViewerConfig.DEBUG
     }
 }

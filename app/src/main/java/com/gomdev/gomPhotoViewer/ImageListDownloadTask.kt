@@ -1,33 +1,29 @@
-package com.gomdev.gomPhotoViewer;
+package com.gomdev.gomPhotoViewer
 
-import org.json.JSONObject;
+import org.json.JSONObject
 
 /**
  * Created by gomdev on 15. 5. 22..
  */
-public class ImageListDownloadTask extends URLExecutionTask {
-    private static final String CLASS = "ImageListDownloadTask";
-    private static final String TAG = PhotoViewerConfig.TAG + "_" + CLASS;
-    private static final boolean DEBUG = PhotoViewerConfig.DEBUG;
+class ImageListDownloadTask(
+    delegate: URLExecutionTask.Delegate,
+    private val mApplication: PhotoViewerApplication,
+    private val mPageNumber: Int
+) : URLExecutionTask(delegate) {
 
-    private final PhotoViewerApplication mApplication;
-    private final int mPageNumber;
+    override fun doInBackground(vararg params: Any): JSONObject? {
+        val obj = super.doInBackground(*params)
 
-    public ImageListDownloadTask(Delegate delegate, PhotoViewerApplication application, int pageNumber) {
-        super(delegate);
+        PhotoViewerUtils.parseJSONObjectToImageInfo(mApplication, obj, mPageNumber)
 
-        mApplication = application;
-        mPageNumber = pageNumber;
+        mApplication.lastLoadedPage = mPageNumber
+
+        return obj
     }
 
-    @Override
-    protected JSONObject doInBackground(Object... params) {
-        JSONObject object = super.doInBackground(params);
-
-        PhotoViewerUtils.parseJSONObjectToImageInfo(mApplication, object, mPageNumber);
-
-        mApplication.setLastLoadedPage(mPageNumber);
-
-        return object;
+    companion object {
+        private const val CLASS = "ImageListDownloadTask"
+        private const val TAG = PhotoViewerConfig.TAG + "_" + CLASS
+        private const val DEBUG = PhotoViewerConfig.DEBUG
     }
 }
